@@ -1,4 +1,8 @@
-import { OpenAPIRegistry, OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
+import {
+  OpenAPIRegistry,
+  OpenApiGeneratorV3,
+  extendZodWithOpenApi,
+} from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
 import {
   AnimalEventSchema,
@@ -40,6 +44,7 @@ const ErrorResponseSchema = z.object({
 });
 
 export function buildOpenApiSpec() {
+  extendZodWithOpenApi(z);
   const registry = new OpenAPIRegistry();
 
   const Animal = registry.register("Animal", AnimalSchema);
@@ -429,4 +434,3 @@ export function buildOpenApiSpec() {
     },
   });
 }
-
