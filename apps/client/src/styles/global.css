@@ -1,0 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+html {
+  font-feature-settings: "liga" 1, "calt" 1;
+}
+
+body {
+  text-rendering: optimizeLegibility;
+}
