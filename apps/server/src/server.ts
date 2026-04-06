@@ -1,6 +1,7 @@
 import Hapi from "@hapi/hapi";
 import { routes } from "./api/routes.js";
 import { appConfigPlugin } from "./plugins/app-config.plugin.js";
+import { openApiDocsPlugin } from "./plugins/openapi-docs.plugin.js";
 import { requestLoggingPlugin } from "./plugins/request-logging.plugin.js";
 import type { AppConfig, AppLogger } from "./shared/types/index.js";
 
@@ -22,6 +23,9 @@ export async function createServer(appConfig: AppConfig, logger: AppLogger) {
     options: {
       logger,
     },
+  });
+  await server.register({
+    plugin: openApiDocsPlugin,
   });
   server.route(routes);
 
