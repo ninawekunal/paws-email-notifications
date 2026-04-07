@@ -11,7 +11,7 @@
     "dev:client": "npm run dev -w @paws/client",
     "dev:server": "npm run dev -w @paws/server",
     "build": "npm run build -w @paws/contracts && npm run build -w @paws/client && npm run build -w @paws/server",
-    "typecheck": "npm run typecheck -w @paws/contracts && npm run typecheck -w @paws/client && npm run typecheck -w @paws/server",
+    "typecheck": "npm run typecheck -w @paws/contracts && npm run typecheck -w @paws/client && npm run typecheck -w @paws/server && npm run typecheck -w @paws/cron-worker",
     "test": "npm run test -w @paws/client",
     "test:coverage": "npm run test:coverage -w @paws/client",
     "test:db": "npm run test:db -w @paws/server"

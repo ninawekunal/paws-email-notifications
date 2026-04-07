@@ -1,0 +1,270 @@
+{
+  "info": {
+    "name": "paws-email-notifications",
+    "_postman_id": "c7d9a1d2-3d8b-4b93-9d6f-4a7bba2f3d41",
+    "description": "Admin and public API endpoints for the PAWS email notifications server.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /api/health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Animals",
+      "item": [
+        {
+          "name": "GET /api/animals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/animals",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "animals"]
+            }
+          }
+        },
+        {
+          "name": "GET /api/animals/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/animals/{{animalId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "animals", "{{animalId}}"]
+            }
+          },
+          "event": [],
+          "variable": [
+            {
+              "key": "animalId",
+              "value": "replace-me"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Animal Events",
+      "item": [
+        {
+          "name": "GET /api/animal-events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/animal-events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "animal-events"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscribers",
+      "item": [
+        {
+          "name": "GET /api/subscribers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/subscribers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "subscribers"]
+            }
+          }
+        },
+        {
+          "name": "POST /api/subscribers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"preferences\": {\n    \"species\": \"all\",\n    \"breeds\": [],\n    \"ages\": [],\n    \"locations\": [],\n    \"sexes\": [],\n    \"statuses\": [\"open\", \"pending\"],\n    \"spayedNeutered\": \"any\"\n  }\n}\n"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/subscribers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "subscribers"]
+            }
+          }
+        },
+        {
+          "name": "PATCH /api/subscribers/:id/preferences",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferences\": {\n    \"species\": \"cat\",\n    \"breeds\": [],\n    \"ages\": [],\n    \"locations\": [],\n    \"sexes\": [],\n    \"statuses\": [\"open\"],\n    \"spayedNeutered\": \"any\"\n  }\n}\n"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/subscribers/{{subscriberId}}/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "subscribers", "{{subscriberId}}", "preferences"]
+            }
+          },
+          "variable": [
+            {
+              "key": "subscriberId",
+              "value": "replace-me"
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/subscribers/:id/selected-animals",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selectedAnimalIds\": [\"replace-me\"]\n}\n"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/subscribers/{{subscriberId}}/selected-animals",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "subscribers", "{{subscriberId}}", "selected-animals"]
+            }
+          },
+          "variable": [
+            {
+              "key": "subscriberId",
+              "value": "replace-me"
+            }
+          ]
+        },
+        {
+          "name": "POST /api/subscribers/:id/send-notification",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/subscribers/{{subscriberId}}/send-notification",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "subscribers", "{{subscriberId}}", "send-notification"]
+            }
+          },
+          "variable": [
+            {
+              "key": "subscriberId",
+              "value": "replace-me"
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/subscribers/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/subscribers/{{subscriberId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "subscribers", "{{subscriberId}}"]
+            }
+          },
+          "variable": [
+            {
+              "key": "subscriberId",
+              "value": "replace-me"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Scraper Rules",
+      "item": [
+        {
+          "name": "GET /api/scraper-rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/scraper-rules",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "scraper-rules"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "POST /api/admin/scrapes/paws/cats/run",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/scrapes/paws/cats/run",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "scrapes", "paws", "cats", "run"]
+            }
+          }
+        },
+        {
+          "name": "POST /api/admin/seed/subscribers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subscribers\": [\n    {\n      \"email\": \"seed1@example.com\",\n      \"status\": \"ACTIVE\",\n      \"email_verified\": true,\n      \"timezone\": \"America/Los_Angeles\",\n      \"preferred_send_hour\": 18\n    }\n  ]\n}\n"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/seed/subscribers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "seed", "subscribers"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

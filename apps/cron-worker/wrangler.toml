@@ -1,0 +1,12 @@
+name = "paws-cron-worker"
+main = "src/index.ts"
+compatibility_date = "2026-04-06"
+
+# Cloudflare Cron Triggers use UTC.
+# Default: 16:00 UTC (9:00 AM America/Los_Angeles during PDT).
+triggers = { crons = ["0 16 * * *"] }
+
+[vars]
+# URL of the deployed server (must be publicly reachable by Cloudflare Workers).
+PAWS_SERVER_BASE_URL = "https://example.com"
+

@@ -1,6 +1,6 @@
 import { getDb } from "../db/runtime.js";
 import { animalEvents, animals, notificationDeliveries, subscribers } from "../db/schema/index.js";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 import type { AppConfig, AppLogger } from "../shared/types/index.js";
 
 type NotificationLog = {
@@ -72,12 +72,17 @@ export const notificationWorker = {
         continue;
       }
 
-      // Get animal details for notifications
-      const events = await db.query.animalEvents.findMany({
-        where: (tbl) => eq(tbl.id, deliveries[0].animalEventId), // Just get the table type
-      });
+      const deliveryEventIds = [...new Set(deliveries.map((delivery) => delivery.animalEventId))];
 
-      if (events.length === 0) {
+      const eventRows = await db
+        .select({
+          id: animalEvents.id,
+          animalId: animalEvents.animalId,
+        })
+        .from(animalEvents)
+        .where(inArray(animalEvents.id, deliveryEventIds));
+
+      if (eventRows.length === 0) {
         logger.warn("notificationWorker.eventMissing", "Animal event not found for delivery batch.", {
           subscriberId,
           deliveryCount: deliveries.length,
@@ -94,17 +99,64 @@ export const notificationWorker = {
         continue;
       }
 
-      // Get all animals for the events
-      const animalIds = [...new Set(deliveries.map((d) => d.animalEventId))];
-      const animalRecords = await db
-        .select()
-        .from(animals)
-        .innerJoin(animalEvents, eq(animals.id, animalEvents.animalId))
-        .where((tbl) => eq(animalEvents.id, events[0].id));
+      const animalIdsFromEvents = [...new Set(eventRows.map((eventRow) => eventRow.animalId))];
 
-      // Send email
-      const animalDetails = animalRecords.map((r) => r.animals);
-      const emailHtml = buildNotificationEmail(subscriber.email, animalDetails);
+      const matchingAnimals = await db
+        .select({
+          id: animals.id,
+          name: animals.name,
+          breed: animals.breed,
+          ageLabel: animals.ageLabel,
+          detailUrl: animals.detailUrl,
+          primaryImageUrl: animals.primaryImageUrl,
+        })
+        .from(animals)
+        .where(inArray(animals.id, animalIdsFromEvents));
+
+      const emailAnimals: EmailAnimal[] = matchingAnimals.map((animal) => ({
+        id: animal.id,
+        name: animal.name,
+        ageLabel: animal.ageLabel ?? undefined,
+        breed: animal.breed ?? undefined,
+        detailUrl: animal.detailUrl,
+        imageUrl: animal.primaryImageUrl ?? undefined,
+      }));
+
+      const needed = Math.max(0, 5 - emailAnimals.length);
+
+      if (needed > 0) {
+        const supplemental = await db
+          .select({
+            id: animals.id,
+            name: animals.name,
+            breed: animals.breed,
+            ageLabel: animals.ageLabel,
+            detailUrl: animals.detailUrl,
+            primaryImageUrl: animals.primaryImageUrl,
+          })
+          .from(animals)
+          .where(
+            and(
+              eq(animals.species, "cat"),
+              eq(animals.status, "open"),
+              emailAnimals.length > 0 ? notInArray(animals.id, emailAnimals.map((animal) => animal.id)) : undefined,
+            ),
+          )
+          .limit(needed);
+
+        for (const animal of supplemental) {
+          emailAnimals.push({
+            id: animal.id,
+            name: animal.name,
+            ageLabel: animal.ageLabel ?? undefined,
+            breed: animal.breed ?? undefined,
+            detailUrl: animal.detailUrl,
+            imageUrl: animal.primaryImageUrl ?? undefined,
+          });
+        }
+      }
+
+      const emailHtml = buildNotificationEmail(subscriber.email, emailAnimals);
 
       try {
         await sendBrevoEmail({
@@ -174,6 +226,15 @@ export const notificationWorker = {
   },
 };
 
+type EmailAnimal = {
+  id: string;
+  name: string;
+  ageLabel?: string;
+  breed?: string;
+  detailUrl: string;
+  imageUrl?: string;
+};
+
 async function sendBrevoEmail({
   apiKey,
   toEmail,
@@ -219,21 +280,36 @@ async function sendBrevoEmail({
   }
 }
 
-function buildNotificationEmail(email: string, animals: any[]): string {
-  const animalList = animals
-    .map(
-      (a) => `
-    <div style="margin: 15px 0; padding: 10px; border-left: 3px solid #007bff;">
-      <h3 style="margin: 0 0 5px 0;">${a.name}</h3>
-      <p style="margin: 5px 0; color: #666;">
-        <strong>${a.species}</strong> • ${a.breed || "Mixed breed"} • ${a.ageLabel || "Age unknown"}
-      </p>
-      <p style="margin: 5px 0; color: #666;">${a.description || "No description available"}</p>
-      <a href="${a.detailUrl}" style="color: #007bff; text-decoration: none;">View on PAWS →</a>
-    </div>
-  `,
-    )
-    .join("");
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function buildNotificationEmail(email: string, animals: EmailAnimal[]): string {
+  const cards = animals.slice(0, Math.max(5, animals.length)).map((animal) => {
+    const name = escapeHtml(animal.name);
+    const breed = escapeHtml(animal.breed ?? "Mixed breed");
+    const age = escapeHtml(animal.ageLabel ?? "Age unknown");
+    const detailUrl = animal.detailUrl;
+    const imageUrl = animal.imageUrl;
+
+    const imageBlock = imageUrl
+      ? `<img alt="${name}" src="${imageUrl}" style="display:block;width:100%;max-width:560px;height:auto;border-radius:12px;margin:0 0 12px 0;" />`
+      : "";
+
+    return `
+      <div style="border:1px solid #e7e7e7;border-radius:14px;padding:16px;margin:0 0 16px 0;">
+        ${imageBlock}
+        <div style="font-size:20px;font-weight:700;line-height:1.2;margin:0 0 6px 0;">${name}</div>
+        <div style="color:#555;font-size:14px;margin:0 0 10px 0;">${age} • ${breed}</div>
+        <a href="${detailUrl}" style="display:inline-block;color:#0b6efd;text-decoration:none;font-weight:600;">View on PAWS →</a>
+      </div>
+    `.trim();
+  });
 
   return `
     <!DOCTYPE html>
@@ -257,16 +333,16 @@ function buildNotificationEmail(email: string, animals: any[]): string {
           
           <div class="content">
             <p>Hi there,</p>
-            <p>We have new animals available that match your adoption preferences:</p>
-            
-            ${animalList}
-            
-            <p style="margin-top: 20px;">
-              <a href="${process.env.APP_BASE_URL || "https://paws-adoption.example.com"}" 
-                 style="display: inline-block; background: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
-                View All Animals
+            <p>Here are some cats you might like:</p>
+
+            ${cards.join("\n")}
+
+            <div style="text-align: center; margin: 26px 0 10px 0;">
+              <a href="https://www.paws.org/adopt/cats/"
+                 style="display: inline-block; background: #007bff; color: white; padding: 12px 22px; text-decoration: none; border-radius: 8px; font-weight: 700;">
+                View All Cats on PAWS
               </a>
-            </p>
+            </div>
           </div>
           
           <div class="footer">

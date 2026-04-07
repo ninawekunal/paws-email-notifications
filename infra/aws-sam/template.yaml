@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: PAWS scraping + notification workers on AWS Lambda (Neon Postgres)
+
+Parameters:
+  DatabaseUrlSecretArn:
+    Type: String
+    Description: Secrets Manager secret ARN containing key DATABASE_URL (recommended)
+  BrevoApiKeySecretArn:
+    Type: String
+    Description: Secrets Manager secret ARN containing key BREVO_API_KEY (optional)
+    Default: ""
+  EmailFrom:
+    Type: String
+    Description: From email address used by Brevo (required if BREVO_API_KEY set)
+    Default: ""
+  EmailFromName:
+    Type: String
+    Description: Display name for outbound email
+    Default: "PAWS Adoption Alerts"
+  PawsCatsUrl:
+    Type: String
+    Default: "https://www.paws.org/adopt/cats/"
+  PawsContentProxyBaseUrl:
+    Type: String
+    Default: "https://r.jina.ai/http://"
+  AppTimezone:
+    Type: String
+    Default: "America/Los_Angeles"
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 60
+    MemorySize: 1024
+    Environment:
+      Variables:
+        NODE_ENV: production
+        REQUEST_LOG_PATH: /tmp/request.log
+        DATABASE_SEARCH_PATH: "paws_app,public"
+        APP_TIMEZONE: !Ref AppTimezone
+        APP_BASE_URL: "https://example.invalid" # not used by lambdas today, but required by AppConfig
+        HOST: "0.0.0.0"
+        PORT: "3001"
+        PAWS_CATS_URL: !Ref PawsCatsUrl
+        PAWS_DOGS_URL: "https://www.paws.org/adopt/dogs/"
+        PAWS_CONTENT_PROXY_BASE_URL: !Ref PawsContentProxyBaseUrl
+
+Resources:
+  ScrapePawsCatsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../apps/aws-lambdas/dist/
+      Handler: scrapePawsCats.handler
+      Description: Scrape PAWS cats and sync canonical animals/events into Neon Postgres.
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub "{{resolve:secretsmanager:${DatabaseUrlSecretArn}:SecretString:DATABASE_URL}}"
+      Events:
+        # Runs every 15 minutes (EventBridge uses UTC; this is fine for scraping).
+        ScrapeSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(15 minutes)
+
+  SendNotificationsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../apps/aws-lambdas/dist/
+      Handler: sendNotifications.handler
+      Description: Send queued notification deliveries via Brevo.
+      Timeout: 120
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub "{{resolve:secretsmanager:${DatabaseUrlSecretArn}:SecretString:DATABASE_URL}}"
+          BREVO_API_KEY: !If
+            - HasBrevoSecret
+            - !Sub "{{resolve:secretsmanager:${BrevoApiKeySecretArn}:SecretString:BREVO_API_KEY}}"
+            - ""
+          EMAIL_FROM: !Ref EmailFrom
+          EMAIL_FROM_NAME: !Ref EmailFromName
+      Events:
+        # Example: send every day at 9:00am Los Angeles time == 16:00 UTC during PDT.
+        # Prefer Scheduler (timezone-aware) if you need DST correctness; see README below.
+        DailySendUtc:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 16 * * ? *)
+
+Conditions:
+  HasBrevoSecret: !Not [!Equals [!Ref BrevoApiKeySecretArn, ""]]
