@@ -13,9 +13,22 @@ export function createDb(appConfig: AppConfig) {
 }
 
 export function createDbPool(appConfig: AppConfig) {
-  return new Pool({
+  const pool = new Pool({
     connectionString: appConfig.databaseUrl,
   });
+
+  // Some Postgres poolers (including common serverless poolers) reject startup
+  // parameters like `options=-c search_path=...`. Instead, allow setting the
+  // search_path per-connection after connect.
+  const searchPath = process.env.DATABASE_SEARCH_PATH?.trim();
+
+  if (searchPath) {
+    pool.on("connect", (client) => {
+      client.query(`set search_path to ${searchPath};`).catch(() => undefined);
+    });
+  }
+
+  return pool;
 }
 
 export type Db = ReturnType<typeof createDb>;

@@ -113,6 +113,9 @@ dist
 # Serverless directories
 .serverless/
 
+# Lambda build artifacts
+apps/aws-lambdas/artifacts/
+
 # FuseBox cache
 .fusebox/
 

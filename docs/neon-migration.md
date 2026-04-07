@@ -19,8 +19,8 @@ Search terms used:
 - `SUPABASE_ANON_KEY`
 
 Results:
-- `apps/server/src/config/env.ts` includes optional `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, but they were not referenced elsewhere in server code.
-- `apps/client/src/config/env.ts` includes optional `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` (client-side config only).
+- `apps/server/src/config/env.ts` includes no Supabase-specific config; it uses `DATABASE_URL` for Neon/Postgres.
+- `apps/client/src/config/env.ts` no longer includes Supabase client config; it uses `VITE_API_BASE_URL` only.
 
 ### DB access layer (actual querying)
 

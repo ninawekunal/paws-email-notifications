@@ -1,0 +1,19 @@
+{
+  "name": "@paws/aws-lambdas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "zip": "node ./scripts/zip.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@paws/contracts": "file:../../packages/contracts"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.149",
+    "@types/node": "^22.13.10",
+    "esbuild": "^0.25.5",
+    "typescript": "^5.8.3"
+  }
+}
